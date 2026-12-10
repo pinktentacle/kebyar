@@ -171,7 +171,8 @@ Engine_Kebyar : CroneEngine {
 			var breath = BPF.ar(PinkNoise.ar(1), f * 1.5, 0.7) * 0.22;
 			var chiff = BPF.ar(WhiteNoise.ar(1), f * 3, 0.5) * Decay2.ar(T2A.ar(trig), 0.002, 0.05) * 0.3;
 			var sig = LPF.ar(tone + breath + chiff, 6000) * env;
-			DetectSilence.kr(Amplitude.kr(sig, 0.01, 0.2) + Trig1.kr(trig + gate, 0.1), 0.00002, 0.5, doneAction: 1);
+			// (Amplitude.kr on an audio input runs its times 64 times too fast)
+			DetectSilence.kr(A2K.kr(Amplitude.ar(sig, 0.01, 0.2)) + Trig1.kr(trig + gate, 0.1), 0.00002, 0.5, doneAction: 1);
 			Out.ar(\out.kr(0), Pan2.ar(sig, -0.1));
 		}).add;
 
