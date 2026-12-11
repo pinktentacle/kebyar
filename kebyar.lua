@@ -25,6 +25,17 @@ engine.name = "Kebyar"
 local P = include("lib/pelog")
 local S = include("lib/score")
 local L = include("lib/layout")
+local Splash = include("lib/splash")
+local splash_t0 = nil      -- the opening plays until splash_t0 + Splash.DUR, or a key
+local splash_grid = true   -- the grid shows the opening, and redraws once as it ends
+
+local function splashing()
+  return splash_t0 ~= nil and util.time() < splash_t0 + Splash.DUR
+end
+local function skip_splash()
+  if splashing() then splash_t0 = nil; return true end
+  return false
+end
 
 local g = grid.connect()
 local m_in, m_out
@@ -1631,6 +1642,11 @@ local function draw_kotekan()
 end
 
 function redraw()
+  if splashing() then
+    Splash.draw(util.time() - splash_t0)
+    screen.update()
+    return
+  end
   screen.clear()
   screen.aa(0)
   screen.font_face(1)
@@ -1674,6 +1690,11 @@ local grid_dirty = true
 local function grid_redraw()
   if not g or not g.device then return end
   g:all(0)
+  if splashing() then
+    Splash.grid(g, util.time() - splash_t0)
+    g:refresh()
+    return
+  end
   local s = sec[cur]
   local cols = g.cols or 16
   local b = (mode == "play") and cond.shown_b or nil
@@ -1709,6 +1730,7 @@ local function grid_redraw()
 end
 
 local function grid_key(x, y, z)
+  if z == 1 and skip_splash() then return end
   if z == 0 then return end
   local s = sec[cur]
   if y <= 5 then
@@ -1776,6 +1798,7 @@ end
 -- controls
 
 function enc(n, d)
+  if skip_splash() then return end
   if k1 and n == 1 then
     page = util.clamp(page + d, 1, #PAGES)
     dirty = true
@@ -1832,6 +1855,7 @@ function enc(n, d)
 end
 
 function key(n, z)
+  if z == 1 and n > 1 and skip_splash() then return end
   if n == 1 then
     k1 = z == 1
     return
@@ -1916,6 +1940,7 @@ local function add_params()
 end
 
 function init()
+  splash_t0 = util.time()
   load_state()
   add_params()
   params:set("section", cur, true)
@@ -1934,15 +1959,17 @@ function init()
   clock.run(dispatcher)
   clock.run(function()
     while true do
-      clock.sleep(1 / 20)
+      -- smooth for the splash, then at the usual pace
+      clock.sleep(splashing() and (1 / 30) or (1 / 20))
       redraw()
-      if grid_dirty or mode == "play" then
+      if grid_dirty or mode == "play" or splash_grid then
         grid_redraw()
         grid_dirty = false
+        splash_grid = splashing()
       end
     end
   end)
-  say("K3: kebyar!", 3)
+  say("K3: kebyar!", Splash.DUR + 3)
 end
 
 function cleanup()
