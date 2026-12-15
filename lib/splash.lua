@@ -190,11 +190,15 @@ end
 
 -- the grid: the keys as columns over the melody's rows, lit as they are
 -- struck, dim again after the angsel
-function S.grid(g, t)
+function S.grid(g, t, cols, rows)
   local fade = util.clamp(S.DUR - t, 0, 1)
-  for i = 1, 10 do
-    local l = lv((1 + 7 * key_light(i, t)) * fade)
-    for y = 1, 5 do g:led(i + 3, y, l) end
+  for x = 1, cols do
+    -- ten keys in the middle of sixteen columns, eight of them on eight
+    local i = cols < 16 and x + 1 or x - 3
+    if i >= 1 and i <= 10 then
+      local l = lv((1 + 7 * key_light(i, t)) * fade)
+      for y = 1, 5 * (rows // 8) do g:led(x, y, l) end
+    end
   end
 end
 

@@ -38,6 +38,11 @@ local function skip_splash()
 end
 
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 local m_in, m_out
 
 -- ------------------------------------------------------------------------
@@ -1683,86 +1688,127 @@ function redraw()
 end
 
 -- ------------------------------------------------------------------------
--- the grid
+-- the grid: the melody (rows 1 to 5), its angsels (6), then the sections, the
+-- styles and what is played. On 64 keys, eight beats of the melody, those of
+-- its cursor. On 256, the next section's melody and angsels under it, to
+-- write while this one plays.
 
 local grid_dirty = true
+
+-- by the number of keys: where each thing is. gangsa, reyong: a key a style,
+-- or (64) one key that goes round them
+local LAYOUT = {
+  [64] = { gangsa = { 5, 7, 1 }, reyong = { 6, 7, 1 }, half = { 8, 7 },
+    angsel = { 1, 8 }, kebyar = { 2, 8 }, slower = { 3, 8 }, faster = { 4, 8 },
+    melody = { 5, 8 }, suling = { 6, 8 }, leads = { 7, 8 }, go = { 8, 8 } },
+  [128] = { gangsa = { 6, 7, 5 }, reyong = { 12, 7, 5 },
+    angsel = { 1, 8 }, kebyar = { 2, 8 }, slower = { 4, 8 }, faster = { 5, 8 },
+    softer = { 7, 8 }, louder = { 8, 8 }, melody = { 10, 8 }, suling = { 12, 8 },
+    leads = { 14, 8 }, go = { 16, 8 } },
+}
+LAYOUT[256] = LAYOUT[128]
+
+local function grid_layout()
+  local cols, rows = grid_size()
+  return LAYOUT[cols < 16 and 64 or (rows > 8 and 256 or 128)]
+end
+
+-- the section, the row and the beat of a key of the melodies
+local function grid_beat(x, y)
+  if grid_size() < 16 and mel_cur > 8 then x = x + 8 end
+  if y > 8 then return cur % #SECTIONS + 1, y - 8, x end
+  return cur, y, x
+end
 
 local function grid_redraw()
   if not g or not g.device then return end
   g:all(0)
+  local cols, rows = grid_size()
   if splashing() then
-    Splash.grid(g, util.time() - splash_t0)
+    Splash.grid(g, util.time() - splash_t0, cols, rows)
     g:refresh()
     return
   end
-  local s = sec[cur]
-  local cols = g.cols or 16
-  local b = (mode == "play") and cond.shown_b or nil
-  for x = 1, math.min(s.len, cols) do
-    local t = s.pokok[x]
-    for row = 1, 5 do
-      local tone = 5 - row
-      local lvl = (x <= s.len) and 2 or 0
-      if t == tone then lvl = 10 end
-      if b == x then lvl = lvl + 4 end
-      g:led(x, row, util.clamp(lvl, 0, 15))
+  local L = grid_layout()
+  for top = 0, rows - 8, 8 do
+    for k = 1, cols do
+      local si, _, x = grid_beat(k, top + 1)
+      local s = sec[si]
+      if x <= s.len then
+        local b = (mode == "play" and si == cur) and cond.shown_b or nil
+        for row = 1, 5 do
+          local l = (s.pokok[x] == 5 - row) and 10 or 2
+          if b == x then l = l + 4 end
+          g:led(k, top + row, util.clamp(l, 0, 15))
+        end
+        if s.angsel[x] then g:led(k, top + 6, s.angsel[x] == 2 and 12 or 7) end
+      end
     end
-    if s.angsel[x] then g:led(x, 6, s.angsel[x] == 2 and 12 or 7) end
   end
+  local function led(k, l) if L[k] then g:led(L[k][1], L[k][2], l) end end
   for i = 1, #SECTIONS do
     g:led(i, 7, (i == cur) and 12 or ((i == want_sec) and 7 or 3))
   end
-  local gs = params:get("gangsa")
-  for i = 1, #GANGSA do
-    if 5 + i <= cols then g:led(5 + i, 7, (i == gs) and 12 or 3) end
+  for _, k in ipairs({ "gangsa", "reyong" }) do
+    local at, n = params:get(k), L[k][3]
+    if n == 1 then led(k, at > 1 and 9 or 4)
+    else for i = 1, n do g:led(L[k][1] + i - 1, L[k][2], (i == at) and 12 or 3) end end
   end
-  local rs = params:get("reyong")
-  for i = 1, #REYONG do
-    if 11 + i <= cols then g:led(11 + i, 7, (i == rs) and 12 or 3) end
-  end
-  local row8 = { [1] = 8, [2] = 10, [4] = 4, [5] = 4, [7] = 4, [8] = 4, [10] = 6,
-    [12] = (params:get("suling") == 2) and 10 or 3, [14] = ({ 10, 6, 3 })[params:get("leads")],
-    [16] = (mode == "play") and 12 or 5 }
-  for x, v in pairs(row8) do
-    if x <= cols then g:led(x, 8, v) end
-  end
+  led("half", mel_cur > 8 and 12 or (sec[cur].len > 8 and 4 or 0))
+  led("angsel", 8)
+  led("kebyar", 10)
+  for _, k in ipairs({ "slower", "faster", "softer", "louder" }) do led(k, 4) end
+  led("melody", 6)
+  led("suling", (params:get("suling") == 2) and 10 or 3)
+  led("leads", ({ 10, 6, 3 })[params:get("leads")])
+  led("go", (mode == "play") and 12 or 5)
   g:refresh()
 end
 
 local function grid_key(x, y, z)
   if z == 1 and skip_splash() then return end
   if z == 0 then return end
-  local s = sec[cur]
-  if y <= 5 then
-    if x <= s.len then
-      s.pokok[x] = 5 - y
-      mel_cur = x
-    end
-  elseif y == 6 then
-    if x <= s.len then
-      s.angsel[x] = (not s.angsel[x] and 1) or (s.angsel[x] == 1 and 2) or nil
+  local L = grid_layout()
+  local function at(k) return L[k] and x == L[k][1] and y == L[k][2] end
+  if y <= 6 or y > 8 then
+    local si, row, b = grid_beat(x, y)
+    local s = sec[si]
+    if b <= s.len then
+      if row <= 5 then
+        s.pokok[b] = 5 - row
+        if si == cur then mel_cur = b end
+      elseif row == 6 then
+        s.angsel[b] = (not s.angsel[b] and 1) or (s.angsel[b] == 1 and 2) or nil
+      end
     end
   elseif y == 7 then
     if x <= #SECTIONS then
       set_section(x)
-    elseif x >= 6 and x <= 10 then
-      params:set("gangsa", x - 5)
-    elseif x >= 12 and x <= 16 then
-      params:set("reyong", x - 11)
+    elseif at("half") then
+      if sec[cur].len > 8 then mel_cur = (mel_cur + 7) % 16 + 1 end
+    else
+      for k, names in pairs({ gangsa = GANGSA, reyong = REYONG }) do
+        local i, n = x - L[k][1] + 1, L[k][3]
+        if i >= 1 and i <= n then
+          if n == 1 then
+            i = params:get(k) % #names + 1
+            say(k .. ": " .. names[i], 1)
+          end
+          params:set(k, i)
+        end
+      end
     end
-  elseif y == 8 then
-    if x == 1 then angsel()
-    elseif x == 2 then kebyar()
-    elseif x == 4 then params:delta("tempo", -4)
-    elseif x == 5 then params:delta("tempo", 4)
-    elseif x == 7 then params:delta("dynamics", -8)
-    elseif x == 8 then params:delta("dynamics", 8)
-    elseif x == 10 then new_melody()
-    elseif x == 12 then params:set("suling", params:get("suling") == 2 and 3 or 2)
-    elseif x == 14 then params:set("leads", params:get("leads") % #LEADS + 1)
-    elseif x == 16 then
-      if mode == "play" then finish() else begin(true) end
-    end
+  elseif at("angsel") then angsel()
+  elseif at("kebyar") then kebyar()
+  elseif at("slower") then params:delta("tempo", -4)
+  elseif at("faster") then params:delta("tempo", 4)
+  elseif at("softer") then params:delta("dynamics", -8)
+  elseif at("louder") then params:delta("dynamics", 8)
+  elseif at("melody") then new_melody()
+  elseif at("suling") then params:set("suling", params:get("suling") == 2 and 3 or 2)
+  elseif at("leads") then params:set("leads", params:get("leads") % #LEADS + 1)
+  elseif at("go") then
+    if mode == "play" then finish() else begin(true) end
   end
   dirty = true
   grid_dirty = true

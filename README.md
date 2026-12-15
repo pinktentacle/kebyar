@@ -112,7 +112,11 @@ short, again: long, again: none), row 7 the four sections, the gangsa's
 styles (columns 6–10) and the reyong's (12–16), row 8 plays: angsel (1),
 kebyar (2), slower and faster (4, 5), softer and louder (7, 8), a new melody
 (10), the suling (12), who leads (14: bright the piece, dim the autopilot,
-dark you), begin or end (16).
+dark you), begin or end (16). On a grid of 64, eight beats of the melody;
+row 7: the four sections, the gangsa's next style (5), the reyong's (6), the
+other eight beats (8); row 8: angsel, kebyar, slower, faster, a new melody,
+the suling, who leads, begin or end. On a grid of 256, rows 9–14 are the
+next section's melody and angsels, to write while this one plays.
 
 **MIDI**: play a keyboard and the ugal plays your note at once; with
 *keyboard leads* on, the gamelan takes it as the melody's next tone and
