@@ -1,5 +1,7 @@
 # kebyar
 
+![the opening](screenshots/opening.png)
+
 A Balinese gong kebyar in a village pavilion. Press K3 and it plays its
 piece, about seven minutes long: a kebyar opening (everyone strikes at
 once, the kebyar that gives the style its name, chords left to shimmer,
@@ -11,10 +13,6 @@ stops dead), burst into another kebyar. Choose a section and you lead
 from there. A legong dancer follows: she steps with the beat, freezes on
 the angsels with only her eyes flicking, spins on a kebyar and bows at the
 last gong.
-
-![an angsel: the dancer frozen, the reyong striking](screenshots/gamelan.png)
-![the melody, written on a palm leaf](screenshots/tabuh.png)
-![kotekan telu: polos and sangsih share the middle key, interlocking](screenshots/kotekan.png)
 
 ## Install
 
@@ -36,6 +34,10 @@ last gong.
 | K1 + K3 | end at the next gong; when silent, begin softly (the ugal alone, everyone at the gong) |
 | K1 + E1 | page: the gamelan, the melody (tabuh), the parts (kotekan) |
 
+On the gamelan page, the name at the top left is the section playing (gegenderan), and at the top right are the tempo, as a word and in beats a minute, and a row of small dots for how loud it is. The dancer stands in the middle of the pavilion, the gongs hang at the right.
+
+![an angsel: the dancer frozen, the reyong striking](screenshots/gamelan.png)
+
 **The melody page** shows the pokok, the core melody, on a palm leaf: one
 tone a beat, written as Balinese musicians write them, i o e u a for ding
 dong deng dung dang, with the gongs that mark each beat underneath. E2
@@ -44,12 +46,18 @@ new melody, K3 varies this one, K1 + K3 puts an angsel on the beat (one
 tick, two for a long one) that comes back every cycle, K1 + E2 makes the
 gongan eight or sixteen beats long.
 
+On the leaf, the letters are the tones, a line joins them, and the boxed one is the tone E2 is on. Under the leaf, G is the big gong, P the kempur, t the klentong and a dot a beat with no gong. A tick at the top edge would be an angsel. At the bottom are the name of the chosen tone and the length of the gongan.
+
+![the melody, written on a palm leaf](screenshots/tabuh.png)
+
 **The kotekan page** chooses how the gangsa and the reyong play, whether
 the suling joins in and who leads: *the piece* (K3 plays it from the
 start), the *autopilot* (it changes sections, adds angsels and swells, and
 plays one piece after another, never the same) or *you*. Below, the figure
 being played: polos and sangsih, each with only half the notes, together
-one line.
+one line. In the picture, polos is the filled mark and sangsih the hollow one; each row is a key, and the marks are the strokes in time. The bright row at the top is the one E2 changes: the gangsa are on auto and playing kotekan telu. *leads* says the piece, at its first of five steps.
+
+![kotekan telu: polos and sangsih share the middle key, interlocking](screenshots/kotekan.png)
 
 ### The sections
 
